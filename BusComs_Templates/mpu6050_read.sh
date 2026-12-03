@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -6,6 +5,7 @@ BUS=1
 ADDR=0x68
 PERIOD=0.2   # seconds between reads
 INIT=1       # set to 0 to skip initialization
+SHOW_BYTES=0 # set to 1 to also print the raw bytes
 
 # Conversion constants
 ACCEL_SCALE=16384    # ±2g
@@ -36,7 +36,9 @@ init_registers() {
 
 # Main loop
 if [[ "$INIT" -eq 1 ]]; then init_registers; fi
-echo "timestamp | Ax[g] Ay[g] Az[g] | Gx[dps] Gy[dps] Gz[dps] | Temp[C] | Bytes"
+HEADER="timestamp | Ax[g] Ay[g] Az[g] | Gx[dps] Gy[dps] Gz[dps] | Temp[C]"
+[[ "$SHOW_BYTES" -eq 1 ]] && HEADER="$HEADER | Bytes"
+echo "$HEADER"
 while true; do
     ts=$(date +"%Y-%m-%dT%H:%M:%S.%3N")
 
@@ -71,11 +73,12 @@ while true; do
     gz_dps=$(awk "BEGIN{printf \"%.3f\", $gz/$GYRO_SCALE}")
     temp_c=$(awk "BEGIN{printf \"%.2f\", $temp/340+36.53}")
 
-    # Print (with Bytes)
-    echo "$ts | $ax_g $ay_g $az_g | $gx_dps $gy_dps $gz_dps | $temp_c | ${bytes[*]}"
-	
-	# Print (without Bytes)
-	echo "$ts | $ax_g $ay_g $az_g | $gx_dps $gy_dps $gz_dps | $temp_c"
-	
+    # Print
+    if [[ "$SHOW_BYTES" -eq 1 ]]; then
+        echo "$ts | $ax_g $ay_g $az_g | $gx_dps $gy_dps $gz_dps | $temp_c | ${bytes[*]}"
+    else
+        echo "$ts | $ax_g $ay_g $az_g | $gx_dps $gy_dps $gz_dps | $temp_c"
+    fi
+
     sleep "$PERIOD"
 done

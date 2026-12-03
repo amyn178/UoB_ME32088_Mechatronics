@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -35,11 +34,13 @@ read_adc24() {
     echo "$raw $b1 $b2 $b3 $pad"
 }
 
+# NOTE: this initialisation sequence needs checking against the NAU7802 datasheet
+# (reset, power-up, wait for PUR, register values) before it is used.
 init_registers() {
     echo "Configuring NAU7802 registers..."
-    set8 0x00 0x80   # Reset
+    set8 0x00 0x01   # Reset: RR (bit 0) = 1
     sleep 0.5
-    set8 0x00 0x86   # Power up
+    set8 0x00 0x86   # RR = 0, power up digital (PUD) and analog (PUA), internal LDO (AVDDS)
     set8 0x01 0x27   # Amplifier config
     set8 0x02 0x30   # Calibration, rate, channel
     set8 0x15 0x30   # ADC config
