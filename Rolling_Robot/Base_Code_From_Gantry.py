@@ -66,7 +66,7 @@ processing_period = 0.1
 
 # Select "auto" or "manual". Manual mode remains independent of ArUco targets.
 mode = "auto"
-state = 0
+state = 0  # State 2 means a target is selected; state 1 means it was achieved.
 achieved = 0  # Placeholder: update this from the TCP receiver when it is added.
 codesAchieved = []
 codeAim = None
@@ -129,6 +129,7 @@ while True:
     marker_alpha = 0.0
     tx_simulink = 0
     alpha_simulink = 0
+    # Store each detected marker's frame-centred position and angle for auto mode.
     marker_poses = {}
 
     # If markers are detected
@@ -163,6 +164,7 @@ while True:
                     closest_abs_x = abs(marker_tx)
 
     if mode == "auto":
+        # Record the completed target, then wait until the next frame to choose another.
         if achieved == 1 and codeAim is not None:
             if codeAim not in codesAchieved:
                 codesAchieved.append(codeAim)
@@ -172,6 +174,7 @@ while True:
             codeAim = None
             achieved = 0
         elif achieved == 0 and codeAim is None and ball_marker_id in marker_poses:
+            # Compare 3D positions and ignore the ball marker and already achieved markers.
             eligible_distances = {
                 detected_id: np.linalg.norm(
                     np.array(marker_poses[detected_id][:3])
@@ -187,6 +190,7 @@ while True:
                 print(f"codeAim: {codeAim}")
                 print(f"State: {state}")
 
+        # Calculate the target bearing from ID 12's position, not the frame centre.
         if achieved == 0 and codeAim in marker_poses and ball_marker_id in marker_poses:
             relative_x = marker_poses[codeAim][0] - marker_poses[ball_marker_id][0]
             relative_y = marker_poses[codeAim][1] - marker_poses[ball_marker_id][1]
