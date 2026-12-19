@@ -80,7 +80,7 @@ cv2.moveWindow("Gray", 640, 100)
 cv2.moveWindow("Frame", 0, 100)
 
 # Start capturing video
-cap = cv2.VideoCapture(1) # 0 for laptop camera, 1 for usb camera
+cap = cv2.VideoCapture(0) # 0 for laptop camera, 1 for usb camera
 if not cap.isOpened():
     logging.error("Could not open camera 1")
     raise SystemExit(1)

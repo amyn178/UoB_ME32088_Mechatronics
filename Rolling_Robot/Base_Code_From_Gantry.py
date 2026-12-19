@@ -81,7 +81,7 @@ cv2.moveWindow("Gray", 640, 100)
 cv2.moveWindow("Frame", 0, 100)
 
 # Start capturing video
-cap = cv2.VideoCapture(1) # 0 for laptop camera, 1 for usb camera
+cap = cv2.VideoCapture(0) # 0 for laptop camera, 1 for usb camera
 if not cap.isOpened():
     logging.error("Could not open camera 1")
     raise SystemExit(1)
@@ -187,8 +187,11 @@ while True:
                 print(f"codeAim: {codeAim}")
                 print(f"State: {state}")
 
-        if achieved == 0 and codeAim in marker_poses:
-            print(f"Angle to codeAim {codeAim}: {marker_poses[codeAim][3]:.1f} degrees")
+        if achieved == 0 and codeAim in marker_poses and ball_marker_id in marker_poses:
+            relative_x = marker_poses[codeAim][0] - marker_poses[ball_marker_id][0]
+            relative_y = marker_poses[codeAim][1] - marker_poses[ball_marker_id][1]
+            angle_to_codeAim = np.degrees(np.arctan2(relative_y, relative_x))
+            print(f"Angle from ID {ball_marker_id} to codeAim {codeAim}: {angle_to_codeAim:.1f} degrees")
 
     # Add the frame rate to the image
     cv2.putText(frame, f"CAMERA FPS: {fps:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
