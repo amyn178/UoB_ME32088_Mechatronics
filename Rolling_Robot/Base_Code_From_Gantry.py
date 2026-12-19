@@ -19,7 +19,7 @@ import logging
 
 #set the logging level to INFO
 logging.basicConfig(level=logging.INFO)
-
+"""
 # This is the IP address of the machine that the data will be send to
 #TCP_IP = "138.38.229.102"
 #UDP_IP = "138.38.229.102" # big pi
@@ -43,16 +43,12 @@ sock = socket.socket(socket.AF_INET,    # Family of addresses, in this case IP t
 # Establish the connection with the remote Server using their IP and the port                                       
 #s.connect((TCP_IP, TCP_PORT))
 #logging.info('Connected')
-
+"""
 # Load the camera calibration values
 camera_calibration = np.load('Sample_Calibration.npz')
 CM=camera_calibration['CM'] #camera matrix
 dist_coef=camera_calibration['dist_coef']# distortion coefficients from the camera
 logging.info("Loaded camera calibration from Sample_Calibration.npz")
-
-#define lazer and motor variables
-LAZER = 0
-MOTOR = 0
 
 # Define the ArUco dictionary and parameters
 marker_size = 40 # the real size of the printed marker in mm
@@ -68,8 +64,13 @@ marker_points = np.array([[-half, half, 0], [half, half, 0], [half, -half, 0], [
 # Define a processing rate in milliseconds (e.g., 0.25 means 4 frames per second).
 processing_period = 0.1
 
-# ask user for aruco code to be hit
-user_input = input("Please enter an aruco code you would like to hit: ")
+# Select "auto" or "manual". Manual mode remains independent of ArUco targets.
+mode = "auto"
+state = 0
+achieved = 0  # Placeholder: update this from the TCP receiver when it is added.
+codesAchieved = []
+codeAim = None
+ball_marker_id = 12
 
 # Create two OpenCV named windows
 cv2.namedWindow("Frame", cv2.WINDOW_AUTOSIZE)
@@ -128,6 +129,7 @@ while True:
     marker_alpha = 0.0
     tx_simulink = 0
     alpha_simulink = 0
+    marker_poses = {}
 
     # If markers are detected
     # (when nothing is detected ids is None in OpenCV 4 but an empty array in OpenCV 5, so we check the corners)
@@ -143,8 +145,11 @@ while True:
                 marker_tx, marker_ty, marker_tz = tvec.ravel()
                 marker_tx += (cx - frame_width / 2) * marker_tz / fx
                 marker_ty += (cy - frame_height / 2) * marker_tz / fy
-                marker_alpha = np.arctan(marker_ty / 590.0) * 180 / np.pi
+                marker_alpha = np.degrees(np.arctan2(marker_ty, marker_tx))
                 detected_marker_id = ids[i].item()
+                marker_poses[detected_marker_id] = (
+                    marker_tx, marker_ty, marker_tz, marker_alpha
+                )
                 print(f"Marker ID {detected_marker_id}: frame-centred X = {marker_tx:.1f}, Y = {marker_ty:.1f}, Z = {marker_tz:.1f} mm: angle = {marker_alpha:.1f} degrees")
                 # Draw axis for each marker (axis length 10 mm)
                 frame = cv2.drawFrameAxes(frame, CM, dist_coef, rvec, tvec, 10)
@@ -156,18 +161,34 @@ while True:
                     alpha_simulink = alpha*10
                     marker_id = detected_marker_id
                     closest_abs_x = abs(marker_tx)
-        #test to see if different marker id's can output different things
-        if marker_id == 43:
-            LAZER = 1
-            MOTOR = 0
-        elif marker_id == 35:
-            MOTOR = 1
-            LAZER = 0
-        else:
-            LAZER = 0
-            MOTOR = 0
 
-        print(f"Lazer {LAZER}, Motor {MOTOR}")
+    if mode == "auto":
+        if achieved == 1 and codeAim is not None:
+            if codeAim not in codesAchieved:
+                codesAchieved.append(codeAim)
+            if state != 1:
+                state = 1
+                print(f"State: {state}")
+            codeAim = None
+            achieved = 0
+        elif achieved == 0 and codeAim is None and ball_marker_id in marker_poses:
+            eligible_distances = {
+                detected_id: np.linalg.norm(
+                    np.array(marker_poses[detected_id][:3])
+                    - np.array(marker_poses[ball_marker_id][:3])
+                )
+                for detected_id in marker_poses
+                if detected_id != ball_marker_id
+                and detected_id not in codesAchieved
+            }
+            if eligible_distances:
+                codeAim = min(eligible_distances, key=eligible_distances.get)
+                state = 2
+                print(f"codeAim: {codeAim}")
+                print(f"State: {state}")
+
+        if achieved == 0 and codeAim in marker_poses:
+            print(f"Angle to codeAim {codeAim}: {marker_poses[codeAim][3]:.1f} degrees")
 
     # Add the frame rate to the image
     cv2.putText(frame, f"CAMERA FPS: {fps:.2f}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
@@ -185,14 +206,13 @@ while True:
     if elapsed_time < processing_period:
         time.sleep(processing_period - elapsed_time)
     start_time = time.time()
-
+    """
     # Send tx, alpha, marker_id and user_input as four int16 to keep the sign (2 bytes each (8 bytes total)).
     data = struct.pack("<4h", int(tx_simulink), int(alpha_simulink), int(marker_id), int(user_input))
     sock.sendto(data, (UDP_IP, UDP_PORT))
-
+    """
 # When everything is done, release the capture and close windows
 cap.release()
 cv2.destroyAllWindows()
-sock.close()
-logging.info("UDP socket closed")
+#logging.info("UDP socket closed")
 logging.info("Camera capture stopped")
