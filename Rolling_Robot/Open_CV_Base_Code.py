@@ -78,7 +78,7 @@ def get_marker_angle(marker_id):
         cap.release()
 
 
-def main(marker_id):
+def main(marker_id, angle_callback=None):
     marker_id = int(marker_id)
     logging.basicConfig(level=logging.INFO)
     camera_matrix, dist_coef, detector, marker_points = _load_aruco_setup()
@@ -158,6 +158,8 @@ def main(marker_id):
             else:
                 angle_text = f"Marker {marker_id}: not detected"
             print(angle_text)
+            if angle_callback is not None:
+                angle_callback(target_angle)
             cv2.putText(
                 frame,
                 angle_text,
@@ -200,6 +202,8 @@ def main(marker_id):
         cap.release()
         cv2.destroyAllWindows()
         logging.info("Camera capture stopped")
+
+    return target_angle
 
 
 if __name__ == "__main__":
